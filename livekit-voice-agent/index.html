@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Keyframe Persona Demo</title>
+  </head>
+  <body>
+    <div
+      style="
+        font-family: monospace;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 15px;
+        text-align: center;
+        padding: 25px;
+      "
+    >
+      <h1>Chat with your Keyframe Persona</h1>
+      <div style="opacity: 0.8;">Current persona: <span id="persona-name">{{DEFAULT_PERSONA}}</span></div>
+
+      <div
+        id="persona-video"
+        style="
+          width: 95%;
+          max-width: 384px;
+          aspect-ratio: 1 / 1;
+          background: black;
+        "
+      ></div>
+
+      <div style="display: flex; gap: 5px;">
+        <button id="start">Start</button>
+        <button id="stop" disabled>Stop</button>
+      </div>
+    </div>
+  </body>
+
+  <script type="module">
+    import { PersonaView } from 'https://esm.sh/@keyframelabs/elements@latest';
+
+    // Replace with ephemeral credentials returned by the Keyframe API
+    let sessionDetails = null;
+
+	// Replace with provider values
+    let voiceAgentDetails = null;
+
+    let view = null;
+
+    const startBtn = document.getElementById('start');
+    const stopBtn = document.getElementById('stop');
+    const container = document.getElementById('persona-video');
+
+    async function loadSessionDetails() {
+      const resp = await fetch('/api/session', { cache: 'no-store' });
+      if (!resp.ok) {
+        const detail = await resp.json().catch(async () => ({ error: await resp.text() }));
+        const message = detail?.error?.message || detail?.error || 'Unknown error';
+        const cause = detail?.error?.cause ? ` [${detail.error.cause}]` : '';
+        const persona = detail?.error?.personaSlug ? ` persona=${detail.error.personaSlug}` : '';
+        throw new Error(`Session request failed (${resp.status})${cause}${persona}: ${message}`);
+      }
+      const payload = await resp.json();
+      sessionDetails = payload.sessionDetails;
+      voiceAgentDetails = payload.voiceAgentDetails || {};
+      document.getElementById('persona-name').textContent = payload.personaSlug || '{{DEFAULT_PERSONA}}';
+    }
+
+    startBtn.addEventListener('click', async () => {
+      try {
+        startBtn.disabled = true;
+        if (!sessionDetails) {
+          await loadSessionDetails();
+        }
+        if (!view) {
+          view = new PersonaView({
+            container,
+            sessionDetails,
+            voiceAgentDetails,
+            videoFit: 'contain',
+            onStateChange: (status) => console.log('Status:', status),
+            onAgentStateChange: (state) => console.log('Agent:', state),
+            onDisconnect: () => console.log('Disconnected'),
+            onError: (err) => console.error(err),
+          });
+        }
+        await view.connect();
+        stopBtn.disabled = false;
+      } catch (err) {
+        console.error('Connect failed:', err);
+        startBtn.disabled = false;
+      }
+    });
+
+    stopBtn.addEventListener('click', async () => {
+      try {
+        if (view) {
+          await view.disconnect();
+        }
+      } finally {
+        stopBtn.disabled = true;
+        startBtn.disabled = false;
+      }
+    });
+  </script>
+</html>

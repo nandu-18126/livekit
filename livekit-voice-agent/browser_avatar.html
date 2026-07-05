@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LiveKit Avatar Demo</title>
+    <style>
+      :root {
+        --bg: #f3efe8;
+        --panel: rgba(255, 255, 255, 0.82);
+        --panel-strong: #ffffff;
+        --ink: #181512;
+        --muted: #6c6158;
+        --accent: #0f766e;
+        --accent-2: #8b5cf6;
+        --border: rgba(24, 21, 18, 0.12);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at top left, rgba(139, 92, 246, 0.18), transparent 36%),
+          radial-gradient(circle at bottom right, rgba(15, 118, 110, 0.18), transparent 32%),
+          linear-gradient(180deg, #f7f3ed 0%, #efe7dd 100%);
+      }
+      .shell {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 28px;
+      }
+      .card {
+        width: min(1480px, 100%);
+        border: 1px solid var(--border);
+        background: var(--panel);
+        backdrop-filter: blur(16px);
+        border-radius: 28px;
+        box-shadow: 0 24px 80px rgba(24, 21, 18, 0.14);
+        overflow: hidden;
+      }
+      .top {
+        padding: 28px 28px 12px;
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(28px, 4vw, 48px);
+        letter-spacing: -0.04em;
+      }
+      .sub {
+        margin-top: 8px;
+        color: var(--muted);
+        max-width: 64ch;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.8);
+        border: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 220px;
+        gap: 18px;
+        padding: 0 28px 28px;
+      }
+      .stage {
+        position: relative;
+        border-radius: 24px;
+        background: linear-gradient(180deg, rgba(24,21,18,0.95), rgba(24,21,18,0.85));
+        min-height: 760px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .stage::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at 20% 20%, rgba(139, 92, 246, 0.18), transparent 28%),
+          radial-gradient(circle at 80% 30%, rgba(15, 118, 110, 0.2), transparent 24%),
+          radial-gradient(circle at 50% 80%, rgba(255, 255, 255, 0.08), transparent 34%);
+        pointer-events: none;
+      }
+      .videoWrap {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 20px;
+        padding: 20px;
+      }
+      .videoPane {
+        position: relative;
+        min-width: 0;
+        overflow: hidden;
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(0, 0, 0, 0.48);
+        display: grid;
+        place-items: center;
+      }
+      .paneLabel {
+        position: absolute;
+        left: 14px;
+        top: 14px;
+        z-index: 2;
+        padding: 8px 11px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.88);
+        color: var(--ink);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .paneEmpty {
+        color: rgba(255, 255, 255, 0.68);
+        font-size: 14px;
+      }
+      video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #000;
+      }
+      #localVideo {
+        object-fit: cover;
+        transform: scaleX(-1);
+        display: none;
+      }
+      .camera-live #localVideo {
+        display: block;
+      }
+      .camera-live .paneEmpty {
+        display: none;
+      }
+      .overlay {
+        position: absolute;
+        left: 20px;
+        right: 20px;
+        bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: end;
+        pointer-events: none;
+      }
+      .status {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: var(--accent);
+        box-shadow: 0 0 0 8px rgba(15, 118, 110, 0.14);
+      }
+      .side {
+        display: flex;
+        align-items: start;
+      }
+      .panel {
+        background: var(--panel-strong);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+        width: 100%;
+      }
+      .panel h2 {
+        margin: 0 0 10px;
+        font-size: 18px;
+      }
+      .meta {
+        display: grid;
+        gap: 10px;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      button {
+        appearance: none;
+        border: 0;
+        border-radius: 14px;
+        padding: 12px 16px;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .primary {
+        color: white;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        box-shadow: 0 14px 28px rgba(15, 118, 110, 0.24);
+      }
+      .ghost {
+        background: #f4efe8;
+        color: var(--ink);
+        border: 1px solid var(--border);
+      }
+      .small {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      audio { display: none; }
+      @media (max-width: 920px) {
+        .content { grid-template-columns: 1fr; }
+        .stage { min-height: 720px; }
+        .videoWrap { grid-template-columns: 1fr; }
+        .side { align-items: stretch; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="card">
+        <div class="top">
+          <div>
+            <h1>Talk to your avatar</h1>
+            <div class="sub">
+              Join the LiveKit room, publish your mic, and let the Keyframe avatar respond visually in the browser.
+            </div>
+          </div>
+          <div class="pill">
+            Room <strong id="roomName">{{ROOM_NAME}}</strong>
+          </div>
+        </div>
+        <div class="content">
+          <div class="stage">
+            <div class="videoWrap">
+              <div class="videoPane">
+                <div class="paneLabel">Avatar</div>
+                <video id="avatarVideo" autoplay playsinline></video>
+              </div>
+              <div class="videoPane" id="cameraPane">
+                <div class="paneLabel">You</div>
+                <video id="localVideo" autoplay playsinline muted></video>
+                <div class="paneEmpty">Camera starts after connect</div>
+              </div>
+            </div>
+            <div class="overlay">
+              <div class="status">
+                <span class="dot" id="statusDot"></span>
+                <span id="statusText">Ready to connect</span>
+              </div>
+              <div class="pill" id="participantText">Avatar: {{AVATAR_IDENTITY}}</div>
+            </div>
+          </div>
+          <div class="side">
+            <div class="panel">
+              <div class="actions">
+                <button id="connectBtn" class="primary">Connect</button>
+                <button id="disconnectBtn" class="ghost" disabled>Disconnect</button>
+              </div>
+            </div>
+        </div>
+      </div>
+    </div>
+    </div>
+    <audio id="avatarAudio" autoplay playsinline></audio>
+
+    <script type="module">
+      import { Room, RoomEvent, Track } from 'https://esm.sh/livekit-client@2';
+
+      const connectBtn = document.getElementById('connectBtn');
+      const disconnectBtn = document.getElementById('disconnectBtn');
+      const statusText = document.getElementById('statusText');
+      const statusDot = document.getElementById('statusDot');
+      const avatarVideo = document.getElementById('avatarVideo');
+      const localVideo = document.getElementById('localVideo');
+      const cameraPane = document.getElementById('cameraPane');
+      const avatarAudio = document.getElementById('avatarAudio');
+      const participantText = document.getElementById('participantText');
+
+      let room = null;
+      let session = null;
+      let avatarIdentity = '{{AVATAR_IDENTITY}}';
+      let attachedVideo = false;
+      let attachedAudio = false;
+      let connectStartedAt = 0;
+      let renderReported = false;
+
+      function attachLocalCamera() {
+        const publication = room?.localParticipant?.getTrackPublication?.(Track.Source.Camera);
+        const track = publication?.track;
+        if (track && typeof track.attach === 'function') {
+          track.attach(localVideo);
+          localVideo.play().catch(() => {});
+          cameraPane.classList.add('camera-live');
+        }
+      }
+
+      function setStatus(text, mode = 'idle') {
+        statusText.textContent = text;
+        statusDot.style.background = mode === 'live' ? '#0f766e' : mode === 'warn' ? '#d97706' : '#8b5cf6';
+      }
+
+      function reportRenderTiming(source) {
+        if (renderReported || !connectStartedAt) {
+          return;
+        }
+        renderReported = true;
+        const ms = Math.round(performance.now() - connectStartedAt);
+        const message = `${ms} ms (${source})`;
+        console.log('Avatar render timing:', message);
+      }
+
+      function watchFirstFrame() {
+        if (typeof avatarVideo.requestVideoFrameCallback === 'function') {
+          avatarVideo.requestVideoFrameCallback(() => reportRenderTiming('requestVideoFrameCallback'));
+          return;
+        }
+        const onPlaying = () => reportRenderTiming('playing');
+        avatarVideo.addEventListener('playing', onPlaying, { once: true });
+        avatarVideo.addEventListener('loadeddata', onPlaying, { once: true });
+      }
+
+      function attachTrack(track, publication, participant) {
+        const mediaKind = track?.mediaStreamTrack?.kind || track?.kind || publication?.kind;
+        console.log("attachTrack", participant.identity, mediaKind, publication?.sid || publication?.trackSid);
+        if (!attachedVideo && (mediaKind === Track.Kind.Video || mediaKind === "video")) {
+          track.attach(avatarVideo);
+          avatarVideo.play().catch(() => {});
+          watchFirstFrame();
+          attachedVideo = true;
+          setStatus('Avatar connected', 'live');
+        } else if (!attachedAudio && (mediaKind === Track.Kind.Audio || mediaKind === "audio")) {
+          track.attach(avatarAudio);
+          avatarAudio.play().catch(() => {});
+          attachedAudio = true;
+        }
+      }
+
+      function attachParticipantTracks(participant) {
+        const collections = [
+          participant.tracks,
+          participant.trackPublications,
+          participant.videoTracks,
+          participant.audioTracks,
+        ];
+
+        for (const collection of collections) {
+          if (!collection) continue;
+          if (typeof collection.forEach === 'function') {
+            collection.forEach((publication) => {
+              const track = publication?.track || publication;
+              if (track && typeof track.attach === 'function') {
+                attachTrack(track, publication, participant);
+              }
+            });
+          }
+        }
+      }
+
+      function cleanupTracks() {
+        avatarVideo.srcObject = null;
+        localVideo.srcObject = null;
+        avatarAudio.srcObject = null;
+        cameraPane.classList.remove('camera-live');
+        attachedVideo = false;
+        attachedAudio = false;
+      }
+
+      async function loadSession() {
+        const resp = await fetch('/api/livekit-session', { cache: 'no-store' });
+        if (!resp.ok) {
+          const detail = await resp.json().catch(async () => ({ error: await resp.text() }));
+          throw new Error(detail?.error?.message || 'Failed to create LiveKit session');
+        }
+        session = await resp.json();
+        avatarIdentity = session.avatarIdentity || avatarIdentity;
+        participantText.textContent = `Avatar: ${avatarIdentity}`;
+        document.getElementById('roomName').textContent = session.roomName;
+      }
+
+      async function connect() {
+        connectBtn.disabled = true;
+        setStatus('Creating session...');
+        connectStartedAt = performance.now();
+        renderReported = false;
+        if (!session) {
+          await loadSession();
+        }
+
+        room = new Room({
+          adaptiveStream: true,
+          dynacast: true,
+          autoSubscribe: true,
+        });
+
+        room.on(RoomEvent.TrackSubscribed, attachTrack);
+        room.on(RoomEvent.ParticipantConnected, (participant) => {
+          const isAgent = participant.kind === 'agent' || participant.kind === 'AGENT';
+          const publishesOnBehalf = participant.attributes?.['lk.publish_on_behalf'];
+          if (!avatarIdentity || participant.identity === avatarIdentity || (isAgent && publishesOnBehalf)) {
+            setStatus(`Avatar joined as ${participant.identity}`, 'live');
+          }
+          attachParticipantTracks(participant);
+        });
+        room.on(RoomEvent.ParticipantDisconnected, (participant) => {
+          if (participant.identity === avatarIdentity) {
+            setStatus('Avatar disconnected', 'warn');
+          }
+        });
+        room.on(RoomEvent.Disconnected, () => {
+          setStatus('Disconnected', 'warn');
+        });
+        room.on(RoomEvent.AudioPlaybackStatusChanged, () => {
+          if (!room.canPlaybackAudio) {
+            setStatus('Click Connect again to unlock audio playback', 'warn');
+          }
+        });
+
+        setStatus('Joining room...');
+        await room.connect(session.wsUrl, session.token);
+        await room.startAudio().catch(() => {});
+        await room.localParticipant.setMicrophoneEnabled(true);
+        await room.localParticipant.setCameraEnabled(true);
+        attachLocalCamera();
+
+        room.remoteParticipants.forEach((participant) => attachParticipantTracks(participant));
+        console.log('remote participants', Array.from(room.remoteParticipants.values()).map((p) => ({
+          identity: p.identity,
+          kind: p.kind,
+          attrs: p.attributes,
+        })));
+
+        disconnectBtn.disabled = false;
+        setStatus('Connected. Speak now.', 'live');
+      }
+
+      async function disconnect() {
+        disconnectBtn.disabled = true;
+        setStatus('Disconnecting...');
+        if (room) {
+          room.off(RoomEvent.TrackSubscribed, attachTrack);
+          await room.localParticipant.setCameraEnabled(false).catch(() => {});
+          await room.disconnect();
+          room = null;
+        }
+        cleanupTracks();
+        connectBtn.disabled = false;
+        setStatus('Ready to connect');
+      }
+
+      connectBtn.addEventListener('click', async () => {
+        try {
+          await connect();
+        } catch (err) {
+          console.error(err);
+          setStatus(err?.message || 'Connection failed', 'warn');
+          connectBtn.disabled = false;
+        }
+      });
+
+      disconnectBtn.addEventListener('click', async () => {
+        try {
+          await disconnect();
+        } finally {
+          connectBtn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

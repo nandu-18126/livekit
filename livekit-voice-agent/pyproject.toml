@@ -1,0 +1,10 @@
+[project]
+name = "livekit-voice-agent"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "livekit-agents[cartesia,deepgram,openai,sarvam,silero,turn-detector,keyframe]~=1.5",
+    "livekit-plugins-bithuman",
+    "livekit-plugins-noise-cancellation~=0.2",
+    "python-dotenv>=1.2.1",
+]

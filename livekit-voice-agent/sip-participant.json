@@ -1,0 +1,9 @@
+{
+  "sip_trunk_id": "ST_HuUCagcUw4hA",
+  "sip_call_to": "+919543577377",
+  "room_name": "voice-call",
+  "participant_identity": "sip-test",
+  "participant_name": "Test Caller",
+  "krisp_enabled": true,
+  "wait_until_answered": true
+}

@@ -1,0 +1,19 @@
+{
+  "message": "What is your email?",
+  "next_field": "email",
+  "complete": false,
+  "candidate": {
+    "name": "Hello",
+    "email": null,
+    "phone_number": null,
+    "recording_consent": null,
+    "interested": null,
+    "location": null,
+    "work_experience": null,
+    "current_role": null,
+    "notice_period": null,
+    "expected_salary": null,
+    "night_shift_ok": null,
+    "preferred_work_mode": null
+  }
+}

@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Keyframe LiveKit Components</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@livekit/components-styles@latest/dist/index.css" />
+    <style>
+      :root {
+        --page: #0e1116;
+        --panel: #171b22;
+        --ink: #f5f7fb;
+        --muted: #a9b4c0;
+        --line: rgba(245, 247, 251, 0.13);
+        --green: #45e29a;
+        --red: #ff6b77;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--page);
+        color: var(--ink);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      #root {
+        min-height: 100vh;
+      }
+
+      .app-shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        background:
+          linear-gradient(140deg, rgba(71, 199, 255, 0.12), transparent 34%),
+          linear-gradient(318deg, rgba(69, 226, 154, 0.09), transparent 38%),
+          var(--page);
+      }
+
+      .topbar {
+        min-height: 64px;
+        border-bottom: 1px solid var(--line);
+        background: rgba(14, 17, 22, 0.88);
+        backdrop-filter: blur(18px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 12px 18px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+
+      .mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #47c7ff, var(--green));
+        display: grid;
+        place-items: center;
+        color: #061117;
+        font-weight: 900;
+      }
+
+      .brand-title {
+        font-weight: 850;
+        line-height: 1.1;
+      }
+
+      .brand-subtitle {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 2px;
+      }
+
+      .room-form {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .room-form input {
+        width: min(280px, 42vw);
+        height: 36px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        color: var(--ink);
+        outline: 0;
+        padding: 0 11px;
+      }
+
+      .start {
+        height: 36px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--green);
+        color: #06120d;
+        cursor: pointer;
+        font-weight: 800;
+        padding: 0 14px;
+      }
+
+      .start:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+
+      .content {
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 320px;
+      }
+
+      .room-area {
+        min-height: 0;
+        background: #05070a;
+      }
+
+      .empty-state {
+        min-height: calc(100vh - 64px);
+        display: grid;
+        place-items: center;
+        color: var(--muted);
+        text-align: center;
+        padding: 24px;
+      }
+
+      .empty-state strong {
+        display: block;
+        color: var(--ink);
+        font-size: 22px;
+        margin-bottom: 8px;
+      }
+
+      .side {
+        min-height: 0;
+        border-left: 1px solid var(--line);
+        background: var(--panel);
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+
+      .panel-section {
+        padding: 18px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .panel-title {
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 800;
+        margin-bottom: 10px;
+      }
+
+      .meta {
+        display: grid;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.35;
+      }
+
+      .meta-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        min-width: 0;
+      }
+
+      .meta-row strong {
+        color: var(--ink);
+        font-weight: 650;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .log {
+        min-height: 0;
+        overflow: auto;
+        padding: 14px 18px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      .log-line {
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(245, 247, 251, 0.07);
+      }
+
+      .error {
+        color: var(--red);
+      }
+
+      .lk-room {
+        height: calc(100vh - 64px);
+      }
+
+      .split-room {
+        height: 100%;
+        min-height: 0;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        background: #05070a;
+      }
+
+      .split-stage {
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 12px;
+        padding: 12px;
+      }
+
+      .video-pane {
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        border: 1px solid rgba(245, 247, 251, 0.12);
+        border-radius: 8px;
+        background: #030506;
+        overflow: hidden;
+      }
+
+      .video-pane .lk-participant-tile {
+        width: 100%;
+        height: 100%;
+        border-radius: 0;
+      }
+
+      .video-pane video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #030506;
+      }
+
+      .video-pane:last-child video {
+        object-fit: cover;
+      }
+
+      .pane-label {
+        position: absolute;
+        left: 12px;
+        top: 12px;
+        z-index: 3;
+        min-height: 30px;
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid rgba(245, 247, 251, 0.16);
+        border-radius: 8px;
+        background: rgba(14, 17, 22, 0.78);
+        backdrop-filter: blur(12px);
+        color: var(--ink);
+        font-size: 12px;
+        font-weight: 800;
+        padding: 0 10px;
+      }
+
+      .empty-tile {
+        height: 100%;
+        display: grid;
+        place-items: center;
+        color: var(--muted);
+        text-align: center;
+        padding: 24px;
+      }
+
+      .empty-tile strong {
+        display: block;
+        color: var(--ink);
+        font-size: 20px;
+        margin-bottom: 8px;
+      }
+
+      .livekit-controls {
+        border-top: 1px solid var(--line);
+        background: rgba(14, 17, 22, 0.94);
+        padding: 10px 12px;
+      }
+
+      [data-lk-theme="default"] {
+        --lk-bg: #05070a;
+        --lk-bg2: #111820;
+        --lk-control-bg: #171b22;
+        --lk-accent-bg: #45e29a;
+        --lk-accent-fg: #06120d;
+      }
+
+      @media (max-width: 900px) {
+        .topbar {
+          align-items: stretch;
+          flex-direction: column;
+        }
+
+        .room-form {
+          justify-content: space-between;
+        }
+
+        .room-form input {
+          width: min(100%, 320px);
+        }
+
+        .content {
+          grid-template-columns: 1fr;
+          grid-template-rows: minmax(62vh, 1fr) auto;
+        }
+
+        .side {
+          border-left: 0;
+          border-top: 1px solid var(--line);
+        }
+
+        .log {
+          max-height: 160px;
+        }
+
+        .lk-room {
+          height: 62vh;
+        }
+
+        .split-stage {
+          grid-template-columns: 1fr;
+          grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="module">
+      import React, { useEffect, useState } from "https://esm.sh/react@18.2.0";
+      import { createRoot } from "https://esm.sh/react-dom@18.2.0/client?deps=react@18.2.0";
+      import {
+        LiveKitRoom,
+        RoomAudioRenderer,
+        ConnectionStateToast,
+        ParticipantTile,
+        ControlBar,
+        useRoomContext,
+      } from "https://esm.sh/@livekit/components-react@latest?deps=react@18.2.0,react-dom@18.2.0,livekit-client@2";
+      import { RoomEvent, Track } from "https://esm.sh/livekit-client@2?deps=react@18.2.0";
+
+      const h = React.createElement;
+
+      class ErrorBoundary extends React.Component {
+        constructor(props) {
+          super(props);
+          this.state = { error: null };
+        }
+
+        static getDerivedStateFromError(error) {
+          return { error };
+        }
+
+        componentDidCatch(error) {
+          this.props.addLog(error?.message || "UI render error");
+        }
+
+        render() {
+          if (this.state.error) {
+            return h("div", { className: "empty-state" },
+              h("div", null,
+                h("strong", null, "LiveKit UI error"),
+                h("span", null, this.state.error?.message || "The room UI could not render.")
+              )
+            );
+          }
+          return this.props.children;
+        }
+      }
+
+      function RoomLogger({ addLog }) {
+        const room = useRoomContext();
+
+        useEffect(() => {
+          if (!room) return;
+
+          const onParticipantConnected = (participant) => {
+            addLog(`${participant.identity} joined`);
+          };
+          const onParticipantDisconnected = (participant) => {
+            addLog(`${participant.identity} left`);
+          };
+          const onTrackPublished = (publication, participant) => {
+            addLog(`${participant.identity} published ${publication.kind || "track"}`);
+          };
+          const onTrackSubscribed = (track, publication, participant) => {
+            addLog(`${participant.identity} subscribed ${track.kind || publication.kind || "track"}`);
+          };
+
+          room.on(RoomEvent.ParticipantConnected, onParticipantConnected);
+          room.on(RoomEvent.ParticipantDisconnected, onParticipantDisconnected);
+          room.on(RoomEvent.TrackPublished, onTrackPublished);
+          room.on(RoomEvent.TrackSubscribed, onTrackSubscribed);
+
+          addLog(`Connected as ${room.localParticipant.identity}`);
+          addLog(`Remote participants: ${room.remoteParticipants.size}`);
+
+          return () => {
+            room.off(RoomEvent.ParticipantConnected, onParticipantConnected);
+            room.off(RoomEvent.ParticipantDisconnected, onParticipantDisconnected);
+            room.off(RoomEvent.TrackPublished, onTrackPublished);
+            room.off(RoomEvent.TrackSubscribed, onTrackSubscribed);
+          };
+        }, [room]);
+
+        return null;
+      }
+
+      function EmptyTile({ title, subtitle }) {
+        return h("div", { className: "empty-tile" },
+          h("div", null,
+            h("strong", null, title),
+            h("span", null, subtitle)
+          )
+        );
+      }
+
+      function SplitKeyframeRoom() {
+        const room = useRoomContext();
+        const [, forceRender] = useState(0);
+        const avatarIdentity = "{{AVATAR_IDENTITY}}";
+
+        useEffect(() => {
+          if (!room) return;
+          const update = () => forceRender((value) => value + 1);
+
+          room.on(RoomEvent.TrackPublished, update);
+          room.on(RoomEvent.TrackSubscribed, update);
+          room.on(RoomEvent.TrackUnpublished, update);
+          room.on(RoomEvent.TrackUnsubscribed, update);
+          room.on(RoomEvent.ParticipantConnected, update);
+          room.on(RoomEvent.ParticipantDisconnected, update);
+          room.on(RoomEvent.LocalTrackPublished, update);
+          room.on(RoomEvent.LocalTrackUnpublished, update);
+
+          return () => {
+            room.off(RoomEvent.TrackPublished, update);
+            room.off(RoomEvent.TrackSubscribed, update);
+            room.off(RoomEvent.TrackUnpublished, update);
+            room.off(RoomEvent.TrackUnsubscribed, update);
+            room.off(RoomEvent.ParticipantConnected, update);
+            room.off(RoomEvent.ParticipantDisconnected, update);
+            room.off(RoomEvent.LocalTrackPublished, update);
+            room.off(RoomEvent.LocalTrackUnpublished, update);
+          };
+        }, [room]);
+
+        function getCameraTrackRef(participant) {
+          if (!participant) return null;
+          const publication = participant.getTrackPublication?.(Track.Source.Camera);
+          if (!publication) return null;
+          return { participant, publication, source: Track.Source.Camera };
+        }
+
+        const remoteParticipants = room ? Array.from(room.remoteParticipants.values()) : [];
+        const avatarParticipant =
+          remoteParticipants.find((participant) => participant.identity === avatarIdentity) ||
+          remoteParticipants.find((participant) => participant.getTrackPublication?.(Track.Source.Camera));
+
+        const avatarTrack = getCameraTrackRef(avatarParticipant);
+        const localTrack = getCameraTrackRef(room?.localParticipant);
+
+        return h("div", { className: "split-room" },
+          h("div", { className: "split-stage" },
+            h("section", { className: "video-pane" },
+              h("div", { className: "pane-label" }, "Keyframe Avatar"),
+              avatarTrack
+                ? h(ParticipantTile, { trackRef: avatarTrack })
+                : h(EmptyTile, {
+                    title: "Avatar waiting",
+                    subtitle: "Waiting for Keyframe to publish video.",
+                  })
+            ),
+            h("section", { className: "video-pane" },
+              h("div", { className: "pane-label" }, "You"),
+              localTrack
+                ? h(ParticipantTile, { trackRef: localTrack })
+                : h(EmptyTile, {
+                    title: "Camera off",
+                    subtitle: "Use the camera button in the control bar.",
+                  })
+            )
+          ),
+          h("div", { className: "livekit-controls" },
+            h(ControlBar, { controls: { microphone: true, camera: true, screenShare: false, chat: false, leave: true } })
+          )
+        );
+      }
+
+      function App() {
+        const [roomName, setRoomName] = useState("{{ROOM_NAME}}");
+        const [session, setSession] = useState(null);
+        const [connecting, setConnecting] = useState(false);
+        const [logs, setLogs] = useState(["UI ready"]);
+        const [error, setError] = useState("");
+
+        function addLog(text) {
+          setLogs((current) => [text, ...current].slice(0, 80));
+        }
+
+        async function startCall() {
+          setConnecting(true);
+          setError("");
+          addLog("Creating LiveKit session");
+
+          try {
+            const response = await fetch(`/api/session?room=${encodeURIComponent(roomName.trim() || "{{ROOM_NAME}}")}`, {
+              cache: "no-store",
+            });
+            if (!response.ok) {
+              const payload = await response.json().catch(async () => ({ error: { message: await response.text() } }));
+              throw new Error(payload?.error?.message || "Could not create LiveKit session");
+            }
+
+            const nextSession = await response.json();
+            setSession(nextSession);
+            addLog(`Dispatched ${nextSession.agentName}`);
+          } catch (err) {
+            setError(err?.message || "Connection failed");
+            addLog(err?.message || "Connection failed");
+          } finally {
+            setConnecting(false);
+          }
+        }
+
+        function endCall() {
+          setSession(null);
+          addLog("Call ended");
+        }
+
+        const connected = Boolean(session);
+
+        return h("main", { className: "app-shell" },
+          h("header", { className: "topbar" },
+            h("div", { className: "brand" },
+              h("div", { className: "mark" }, "KF"),
+              h("div", null,
+                h("div", { className: "brand-title" }, "Keyframe LiveKit Components"),
+                h("div", { className: "brand-subtitle" }, "{{AGENT_NAME}}")
+              )
+            ),
+            h("label", { className: "room-form" },
+              "Room",
+              h("input", {
+                value: roomName,
+                disabled: connected || connecting,
+                autoComplete: "off",
+                onChange: (event) => setRoomName(event.target.value),
+              }),
+              h("button", {
+                className: "start",
+                type: "button",
+                disabled: connecting,
+                onClick: connected ? endCall : startCall,
+              }, connected ? "End Call" : connecting ? "Starting" : "Start Call")
+            )
+          ),
+          h("section", { className: "content" },
+            h("div", { className: "room-area" },
+              connected
+                ? h(ErrorBoundary, { addLog },
+                    h(LiveKitRoom, {
+                      className: "lk-room",
+                      "data-lk-theme": "default",
+                      token: session.token,
+                      serverUrl: session.wsUrl,
+                      connect: true,
+                      audio: true,
+                      video: true,
+                      options: { adaptiveStream: true, dynacast: true },
+                      onConnected: () => addLog("LiveKit room connected"),
+                      onDisconnected: () => {
+                        addLog("LiveKit room disconnected");
+                        setSession(null);
+                      },
+                      onError: (err) => {
+                        setError(err?.message || "LiveKit connection error");
+                        addLog(err?.message || "LiveKit connection error");
+                      },
+                    },
+                      h(SplitKeyframeRoom, null),
+                      h(RoomAudioRenderer, null),
+                      h(ConnectionStateToast, null),
+                      h(RoomLogger, { addLog })
+                    )
+                  )
+                : h("div", { className: "empty-state" },
+                    h("div", null,
+                      h("strong", null, "Ready for Keyframe"),
+                      h("span", null, "Start a call to open the official LiveKit React component UI.")
+                    )
+                  )
+            ),
+            h("aside", { className: "side" },
+              h("div", { className: "panel-section" },
+                h("div", { className: "panel-title" }, "Session"),
+                h("div", { className: "meta" },
+                  h("div", { className: "meta-row" }, h("span", null, "Agent"), h("strong", null, "{{AGENT_NAME}}")),
+                  h("div", { className: "meta-row" }, h("span", null, "Avatar"), h("strong", null, "{{AVATAR_IDENTITY}}")),
+                  h("div", { className: "meta-row" }, h("span", null, "Persona"), h("strong", null, "{{PERSONA}}")),
+                  h("div", { className: "meta-row" }, h("span", null, "Room"), h("strong", null, session?.roomName || roomName))
+                ),
+                error ? h("div", { className: "log-line error" }, error) : null
+              ),
+              h("div", { className: "log" },
+                logs.map((line, index) => h("div", { className: "log-line", key: `${line}-${index}` }, line))
+              )
+            )
+          )
+        );
+      }
+
+      createRoot(document.getElementById("root")).render(h(App));
+    </script>
+  </body>
+</html>

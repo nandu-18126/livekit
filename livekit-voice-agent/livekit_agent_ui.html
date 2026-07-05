@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lyra Voice Agent</title>
+    <style>
+      :root {
+        --page: #101114;
+        --card: #17191f;
+        --card-2: #20232b;
+        --ink: #f4f7fb;
+        --muted: #9ca6b6;
+        --line: rgba(255, 255, 255, 0.12);
+        --soft: #252936;
+        --blue: #38bdf8;
+        --red: #fb7185;
+        --green: #34d399;
+        --amber: #fbbf24;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 20% 18%, rgba(56, 189, 248, 0.18), transparent 26%),
+          radial-gradient(circle at 82% 78%, rgba(52, 211, 153, 0.16), transparent 28%),
+          radial-gradient(#343844 1px, transparent 1px),
+          var(--page);
+        background-size: 10px 10px;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      .page {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 32px 18px;
+      }
+
+      .browser {
+        width: min(840px, 100%);
+        height: min(560px, calc(100vh - 64px));
+        min-height: 480px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 18px;
+        background: #23262f;
+        box-shadow: 0 26px 90px rgba(0, 0, 0, 0.44);
+        overflow: hidden;
+        display: grid;
+        grid-template-rows: 48px minmax(0, 1fr);
+      }
+
+      .chrome {
+        display: grid;
+        grid-template-columns: 88px minmax(0, 1fr) 88px;
+        align-items: center;
+        gap: 14px;
+        padding: 0 16px;
+      }
+
+      .dots {
+        display: flex;
+        gap: 9px;
+      }
+
+      .dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #4b5563;
+      }
+
+      .dot:nth-child(1) {
+        background: #fb7185;
+      }
+
+      .dot:nth-child(2) {
+        background: #fbbf24;
+      }
+
+      .dot:nth-child(3) {
+        background: #34d399;
+      }
+
+      .address {
+        height: 34px;
+        border-radius: 999px;
+        background: #15171d;
+        color: #b7bfcc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        min-width: 0;
+      }
+
+      .app {
+        margin: 0 6px 6px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--card);
+        overflow: hidden;
+        display: grid;
+        grid-template-rows: 54px minmax(0, 1fr) 78px;
+        min-height: 0;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 22px;
+      }
+
+      .logo {
+        width: 24px;
+        height: 24px;
+        color: var(--green);
+      }
+
+      .stage {
+        position: relative;
+        min-height: 0;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+
+      .visualizer {
+        height: 126px;
+        width: min(270px, 80vw);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 11px;
+      }
+
+      .bar {
+        width: 31px;
+        height: 48px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #ecfeff 0%, #34d399 48%, #0f766e 100%);
+        box-shadow: 0 0 24px rgba(52, 211, 153, 0.22);
+        transform-origin: center;
+        transition: height 90ms linear, opacity 90ms linear;
+      }
+
+      .bar:nth-child(1),
+      .bar:nth-child(5) {
+        width: 31px;
+        height: 20px;
+      }
+
+      .bar:nth-child(2),
+      .bar:nth-child(4) {
+        height: 44px;
+      }
+
+      .bar:nth-child(3) {
+        width: 35px;
+        height: 112px;
+      }
+
+      .status {
+        position: absolute;
+        left: 24px;
+        bottom: 24px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .agent-card {
+        position: absolute;
+        right: 24px;
+        bottom: 24px;
+        width: 92px;
+        height: 72px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background:
+          linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(52, 211, 153, 0.08)),
+          var(--card-2);
+        display: grid;
+        place-items: center;
+        color: var(--ink);
+        font-size: 11px;
+        font-weight: 760;
+        text-align: center;
+        padding: 8px;
+      }
+
+      .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 12px 20px;
+        border-top: 1px solid var(--line);
+      }
+
+      .left-controls {
+        height: 54px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(23, 25, 31, 0.9);
+        backdrop-filter: blur(14px);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 10px;
+        box-shadow: 0 8px 26px rgba(0, 0, 0, 0.26);
+      }
+
+      .icon-btn {
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--soft);
+        color: #d8dee9;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+      }
+
+      .icon-btn:hover:not(:disabled) {
+        background: #303545;
+      }
+
+      .icon-btn:disabled {
+        color: #626b7a;
+        cursor: not-allowed;
+      }
+
+      .divider {
+        width: 1px;
+        height: 22px;
+        background: var(--line);
+      }
+
+      .end-call {
+        height: 38px;
+        border: 0;
+        border-radius: 999px;
+        background: rgba(251, 113, 133, 0.18);
+        color: #fecdd3;
+        padding: 0 16px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+      }
+
+      .end-call:disabled {
+        color: #9f6770;
+        cursor: not-allowed;
+      }
+
+      .join-call {
+        background: rgba(52, 211, 153, 0.22);
+        color: #bbf7d0;
+      }
+
+      .room-form {
+        position: absolute;
+        top: 70px;
+        left: 22px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .room-form input {
+        width: 160px;
+        height: 30px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--soft);
+        color: var(--ink);
+        outline: 0;
+        padding: 0 12px;
+      }
+
+      svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      audio {
+        display: none;
+      }
+
+      @media (max-width: 700px) {
+        .browser {
+          height: calc(100vh - 32px);
+          min-height: 520px;
+        }
+
+        .chrome {
+          grid-template-columns: 52px minmax(0, 1fr) 0;
+        }
+
+        .dot {
+          width: 10px;
+          height: 10px;
+        }
+
+        .app {
+          grid-template-rows: 54px minmax(0, 1fr) 94px;
+        }
+
+        .room-form {
+          position: static;
+          justify-content: center;
+          padding-top: 8px;
+        }
+
+        .agent-card {
+          right: 16px;
+          bottom: 18px;
+          width: 74px;
+          height: 58px;
+        }
+
+        .status {
+          left: 16px;
+          bottom: 18px;
+          max-width: 48%;
+        }
+
+        .controls {
+          align-items: center;
+          padding: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <section class="browser">
+        <div class="chrome">
+          <div class="dots">
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+          </div>
+          <div class="address">http://localhost:8002</div>
+          <div></div>
+        </div>
+
+        <div class="app">
+          <header class="topbar">
+            <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M6 5h7v7H6zM6 20h7v7H6zM20 5h6v6h-6zM17 12h5v5h-5zM22 17h5v5h-5zM14 18h5v5h-5z" fill="currentColor" />
+            </svg>
+          </header>
+
+          <section class="stage">
+            <label class="room-form">
+              Room
+              <input id="roomInput" value="{{ROOM_NAME}}" autocomplete="off" />
+            </label>
+
+            <div class="visualizer" aria-hidden="true">
+              <span class="bar"></span>
+              <span class="bar"></span>
+              <span class="bar"></span>
+              <span class="bar"></span>
+              <span class="bar"></span>
+            </div>
+
+            <div class="status" id="statusText">Ready to talk</div>
+            <div class="agent-card" id="agentCard">Voice Agent</div>
+          </section>
+
+          <footer class="controls">
+            <div class="left-controls">
+              <button class="icon-btn" id="micBtn" type="button" title="Mute microphone" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a1 1 0 1 1 2 0 7 7 0 0 1-6 6.93V20h3a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h3v-2.07A7 7 0 0 1 5 11a1 1 0 1 1 2 0 5 5 0 0 0 10 0Z" />
+                </svg>
+              </button>
+              <div class="divider"></div>
+              <button class="icon-btn" type="button" title="Voice only" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="currentColor" d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Zm2 0v8h12V8H6Z" />
+                </svg>
+              </button>
+              <button class="icon-btn" type="button" title="Agent messages" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="currentColor" d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-4 4v-4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm0 2v8h2v1.17L8.17 15H19V7H5Z" />
+                </svg>
+              </button>
+            </div>
+
+            <button class="end-call join-call" id="connectBtn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M7 10.5c3.3-2 6.7-2 10 0l1.8-1.8c.4-.4 1-.4 1.4 0l2.4 2.4c.4.4.4 1 0 1.4l-2.2 2.2c-.4.4-.9.5-1.4.3-4.6-2.3-9.4-2.3-14 0-.5.2-1 .1-1.4-.3l-2.2-2.2c-.4-.4-.4-1 0-1.4l2.4-2.4c.4-.4 1-.4 1.4 0L7 10.5Z" />
+              </svg>
+              START CALL
+            </button>
+            <button class="end-call" id="disconnectBtn" type="button" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M7 13.5c3.3 2 6.7 2 10 0l1.8 1.8c.4.4 1 .4 1.4 0l2.4-2.4c.4-.4.4-1 0-1.4l-2.2-2.2c-.4-.4-.9-.5-1.4-.3-4.6 2.3-9.4 2.3-14 0-.5-.2-1-.1-1.4.3l-2.2 2.2c-.4.4-.4 1 0 1.4l2.4 2.4c.4.4 1 .4 1.4 0L7 13.5Z" />
+              </svg>
+              END CALL
+            </button>
+          </footer>
+        </div>
+      </section>
+    </main>
+
+    <audio id="agentAudio" autoplay playsinline></audio>
+
+    <script type="module">
+      import { Room, RoomEvent, Track } from "https://esm.sh/livekit-client@2";
+
+      const agentAudio = document.getElementById("agentAudio");
+      const agentCard = document.getElementById("agentCard");
+      const bars = Array.from(document.querySelectorAll(".bar"));
+      const connectBtn = document.getElementById("connectBtn");
+      const disconnectBtn = document.getElementById("disconnectBtn");
+      const micBtn = document.getElementById("micBtn");
+      const roomInput = document.getElementById("roomInput");
+      const statusText = document.getElementById("statusText");
+
+      let room;
+      let muted = false;
+      let micAnalyser;
+      let agentAnalyser;
+      let animationId;
+
+      function setStatus(text) {
+        statusText.textContent = text;
+      }
+
+      function setIdleBars() {
+        const heights = [20, 44, 112, 44, 20];
+        bars.forEach((bar, index) => {
+          bar.style.height = `${heights[index]}px`;
+          bar.style.opacity = "1";
+        });
+      }
+
+      function makeAnalyser(stream) {
+        const context = new AudioContext();
+        const source = context.createMediaStreamSource(stream);
+        const analyser = context.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        return { context, analyser, data: new Uint8Array(analyser.frequencyBinCount) };
+      }
+
+      function levelFor(item) {
+        if (!item) return 0;
+        item.analyser.getByteFrequencyData(item.data);
+        const total = item.data.reduce((sum, value) => sum + value, 0);
+        return Math.min(1, total / item.data.length / 150);
+      }
+
+      function animate() {
+        const agentLevel = levelFor(agentAnalyser);
+        const micLevel = levelFor(micAnalyser);
+        const level = Math.max(agentLevel, micLevel * 0.55);
+        const base = [20, 44, 112, 44, 20];
+        const scale = [42, 70, 18, 70, 42];
+
+        bars.forEach((bar, index) => {
+          const wobble = Math.sin(performance.now() / 140 + index) * 8;
+          const height = Math.max(16, base[index] + level * scale[index] + wobble * level);
+          bar.style.height = `${height}px`;
+          bar.style.opacity = `${0.65 + level * 0.35}`;
+        });
+
+        animationId = requestAnimationFrame(animate);
+      }
+
+      async function fetchSession() {
+        const roomName = encodeURIComponent(roomInput.value.trim() || "{{ROOM_NAME}}");
+        const response = await fetch(`/api/session?room=${roomName}`, { cache: "no-store" });
+        if (!response.ok) {
+          const payload = await response.json().catch(async () => ({ error: { message: await response.text() } }));
+          throw new Error(payload?.error?.message || "Could not create LiveKit session");
+        }
+        return response.json();
+      }
+
+      function attachTrack(track, publication, participant) {
+        const kind = track?.mediaStreamTrack?.kind || track?.kind || publication?.kind;
+        if (kind !== Track.Kind.Audio && kind !== "audio") return;
+
+        track.attach(agentAudio);
+        agentAudio.play().catch(() => {});
+        agentAnalyser = makeAnalyser(new MediaStream([track.mediaStreamTrack]));
+        agentCard.textContent = "Voice Agent";
+        setStatus("Agent is speaking");
+      }
+
+      function attachExistingTracks(participant) {
+        const collections = [participant.trackPublications, participant.tracks, participant.audioTracks];
+        for (const collection of collections) {
+          if (!collection?.forEach) continue;
+          collection.forEach((publication) => {
+            const track = publication?.track || publication;
+            if (track?.attach) attachTrack(track, publication, participant);
+          });
+        }
+      }
+
+      async function connect() {
+        connectBtn.disabled = true;
+        roomInput.disabled = true;
+        setStatus("Creating LiveKit session");
+
+        const session = await fetchSession();
+        agentCard.textContent = "Voice Agent";
+
+        room = new Room({ adaptiveStream: true, dynacast: true, autoSubscribe: true });
+        room.on(RoomEvent.TrackSubscribed, attachTrack);
+        room.on(RoomEvent.ParticipantConnected, (participant) => {
+          agentCard.textContent = "Voice Agent";
+          attachExistingTracks(participant);
+        });
+        room.on(RoomEvent.Disconnected, () => {
+          setStatus("Call ended");
+        });
+        room.on(RoomEvent.AudioPlaybackStatusChanged, () => {
+          if (!room.canPlaybackAudio) setStatus("Click again to unlock audio");
+        });
+
+        setStatus("Joining room");
+        await room.connect(session.wsUrl, session.token);
+        await room.startAudio().catch(() => {});
+        await room.localParticipant.setMicrophoneEnabled(true);
+
+        const micPublication = room.localParticipant.getTrackPublication(Track.Source.Microphone);
+        const micTrack = micPublication?.track?.mediaStreamTrack;
+        if (micTrack) {
+          micAnalyser = makeAnalyser(new MediaStream([micTrack]));
+        }
+
+        room.remoteParticipants.forEach(attachExistingTracks);
+        animationId = requestAnimationFrame(animate);
+
+        disconnectBtn.disabled = false;
+        micBtn.disabled = false;
+        setStatus("Listening");
+      }
+
+      async function disconnect() {
+        disconnectBtn.disabled = true;
+        micBtn.disabled = true;
+        setStatus("Ending call");
+        if (room) {
+          await room.disconnect();
+          room = undefined;
+        }
+        if (animationId) {
+          cancelAnimationFrame(animationId);
+          animationId = undefined;
+        }
+        agentAudio.srcObject = null;
+        micAnalyser = undefined;
+        agentAnalyser = undefined;
+        muted = false;
+        micBtn.style.color = "";
+        roomInput.disabled = false;
+        connectBtn.disabled = false;
+        agentCard.textContent = "Voice Agent";
+        setIdleBars();
+        setStatus("Ready to talk");
+      }
+
+      async function toggleMic() {
+        if (!room) return;
+        muted = !muted;
+        await room.localParticipant.setMicrophoneEnabled(!muted);
+        micBtn.style.color = muted ? "var(--red)" : "";
+        setStatus(muted ? "Microphone muted" : "Listening");
+      }
+
+      connectBtn.addEventListener("click", async () => {
+        try {
+          await connect();
+        } catch (error) {
+          console.error(error);
+          setStatus(error?.message || "Connection failed");
+          roomInput.disabled = false;
+          connectBtn.disabled = false;
+        }
+      });
+
+      disconnectBtn.addEventListener("click", disconnect);
+      micBtn.addEventListener("click", toggleMic);
+      setIdleBars();
+    </script>
+  </body>
+</html>

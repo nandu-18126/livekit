@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HeyGen Avatar</title>
+    <style>
+      :root {
+        --page: #101214;
+        --panel: #171b1f;
+        --panel-2: #20262b;
+        --ink: #f5f7f8;
+        --muted: #a8b2ba;
+        --line: rgba(245, 247, 248, 0.13);
+        --cyan: #49d3ff;
+        --green: #46e59d;
+        --red: #ff6f76;
+        --amber: #f4c95d;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          linear-gradient(140deg, rgba(73, 211, 255, 0.13), transparent 34%),
+          linear-gradient(320deg, rgba(70, 229, 157, 0.1), transparent 36%),
+          var(--page);
+        color: var(--ink);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      .shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+
+      .topbar {
+        min-height: 64px;
+        border-bottom: 1px solid var(--line);
+        background: rgba(16, 18, 20, 0.84);
+        backdrop-filter: blur(18px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 12px 18px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+
+      .mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, var(--cyan), var(--green));
+        display: grid;
+        place-items: center;
+        color: #061114;
+        font-weight: 900;
+      }
+
+      .brand-title {
+        font-weight: 850;
+        line-height: 1.1;
+      }
+
+      .brand-subtitle {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 2px;
+      }
+
+      .room-form {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .room-form input {
+        width: min(280px, 42vw);
+        height: 36px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        color: var(--ink);
+        outline: 0;
+        padding: 0 11px;
+      }
+
+      .main {
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+      }
+
+      .stage {
+        position: relative;
+        min-height: 0;
+        background:
+          radial-gradient(circle at 50% 18%, rgba(245, 247, 248, 0.08), transparent 34%),
+          #07090a;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+
+      .avatar-video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #050607;
+      }
+
+      .empty-state {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        text-align: center;
+        color: var(--muted);
+      }
+
+      .empty-state strong {
+        display: block;
+        color: var(--ink);
+        font-size: 22px;
+        margin-bottom: 8px;
+      }
+
+      .has-video .empty-state {
+        display: none;
+      }
+
+      .status-strip {
+        position: absolute;
+        left: 18px;
+        right: 18px;
+        bottom: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        pointer-events: none;
+      }
+
+      .status-pill {
+        min-height: 40px;
+        border: 1px solid rgba(245, 247, 248, 0.18);
+        border-radius: 8px;
+        background: rgba(16, 18, 20, 0.84);
+        backdrop-filter: blur(18px);
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 12px;
+        color: var(--ink);
+        font-size: 13px;
+        min-width: 0;
+      }
+
+      .status-pill span:last-child,
+      #roomText {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .dot {
+        width: 9px;
+        height: 9px;
+        flex: 0 0 auto;
+        border-radius: 50%;
+        background: var(--amber);
+      }
+
+      .side {
+        min-height: 0;
+        border-left: 1px solid var(--line);
+        background: var(--panel);
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+      }
+
+      .panel-section {
+        padding: 18px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .panel-title {
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 800;
+        margin-bottom: 10px;
+      }
+
+      .meta {
+        display: grid;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.35;
+      }
+
+      .meta-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        min-width: 0;
+      }
+
+      .meta-row strong {
+        color: var(--ink);
+        font-weight: 650;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .meter {
+        height: 76px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+      }
+
+      .bar {
+        width: 14px;
+        height: 18px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, var(--cyan), var(--green));
+        transition: height 90ms linear, opacity 90ms linear;
+      }
+
+      .log {
+        min-height: 0;
+        overflow: auto;
+        padding: 14px 18px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      .log-line {
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(245, 247, 248, 0.07);
+      }
+
+      .controls {
+        display: grid;
+        grid-template-columns: 1fr 46px;
+        gap: 10px;
+        padding: 18px;
+        border-top: 1px solid var(--line);
+      }
+
+      .primary,
+      .icon {
+        height: 46px;
+        border: 0;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .primary {
+        background: var(--green);
+        color: #07120d;
+        font-weight: 850;
+      }
+
+      .primary.disconnect {
+        background: rgba(255, 111, 118, 0.18);
+        color: #ffd9dc;
+        border: 1px solid rgba(255, 111, 118, 0.35);
+      }
+
+      .icon {
+        background: var(--panel-2);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        display: grid;
+        place-items: center;
+      }
+
+      .primary:disabled,
+      .icon:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      svg {
+        width: 19px;
+        height: 19px;
+      }
+
+      audio {
+        display: none;
+      }
+
+      @media (max-width: 900px) {
+        .topbar {
+          align-items: stretch;
+          flex-direction: column;
+        }
+
+        .room-form {
+          justify-content: space-between;
+        }
+
+        .room-form input {
+          width: min(100%, 320px);
+        }
+
+        .main {
+          grid-template-columns: 1fr;
+          grid-template-rows: minmax(58vh, 1fr) auto;
+        }
+
+        .side {
+          border-left: 0;
+          border-top: 1px solid var(--line);
+        }
+
+        .log {
+          max-height: 150px;
+        }
+
+        .status-strip {
+          align-items: stretch;
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="mark">HG</div>
+          <div>
+            <div class="brand-title">HeyGen Avatar</div>
+            <div class="brand-subtitle">{{AGENT_NAME}}</div>
+          </div>
+        </div>
+        <label class="room-form">
+          Room
+          <input id="roomInput" value="{{ROOM_NAME}}" autocomplete="off" />
+        </label>
+      </header>
+
+      <section class="main">
+        <div class="stage" id="stage">
+          <video class="avatar-video" id="avatarVideo" autoplay playsinline></video>
+          <div class="empty-state">
+            <div>
+              <strong>Avatar waiting</strong>
+              <span id="emptyText">Start a call to dispatch the HeyGen agent.</span>
+            </div>
+          </div>
+          <div class="status-strip">
+            <div class="status-pill">
+              <span class="dot" id="statusDot"></span>
+              <span id="statusText">Ready</span>
+            </div>
+            <div class="status-pill" id="roomText">LiveKit: {{LIVEKIT_URL}}</div>
+          </div>
+        </div>
+
+        <aside class="side">
+          <div class="panel-section">
+            <div class="panel-title">Session</div>
+            <div class="meta">
+              <div class="meta-row"><span>Agent</span><strong>{{AGENT_NAME}}</strong></div>
+              <div class="meta-row"><span>Publisher</span><strong>{{AVATAR_IDENTITY}}</strong></div>
+              <div class="meta-row"><span>Avatar</span><strong>{{AVATAR_ID}}</strong></div>
+            </div>
+          </div>
+
+          <div class="panel-section">
+            <div class="meter" aria-hidden="true">
+              <span class="bar"></span>
+              <span class="bar"></span>
+              <span class="bar"></span>
+              <span class="bar"></span>
+              <span class="bar"></span>
+            </div>
+          </div>
+
+          <div class="log" id="log"></div>
+
+          <div class="controls">
+            <button class="primary" id="connectBtn" type="button">Start Call</button>
+            <button class="icon" id="micBtn" type="button" title="Mute microphone" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a1 1 0 1 1 2 0 7 7 0 0 1-6 6.93V20h3a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h3v-2.07A7 7 0 0 1 5 11a1 1 0 1 1 2 0 5 5 0 0 0 10 0Z" />
+              </svg>
+            </button>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <audio id="avatarAudio" autoplay playsinline></audio>
+
+    <script type="module">
+      import { Room, RoomEvent, Track } from "https://esm.sh/livekit-client@2";
+
+      const avatarAudio = document.getElementById("avatarAudio");
+      const avatarVideo = document.getElementById("avatarVideo");
+      const bars = Array.from(document.querySelectorAll(".bar"));
+      const connectBtn = document.getElementById("connectBtn");
+      const emptyText = document.getElementById("emptyText");
+      const logEl = document.getElementById("log");
+      const micBtn = document.getElementById("micBtn");
+      const roomInput = document.getElementById("roomInput");
+      const roomText = document.getElementById("roomText");
+      const stage = document.getElementById("stage");
+      const statusDot = document.getElementById("statusDot");
+      const statusText = document.getElementById("statusText");
+
+      let room;
+      let muted = false;
+      let connected = false;
+      let micAnalyser;
+      let avatarAnalyser;
+      let animationId;
+
+      function addLog(text) {
+        const line = document.createElement("div");
+        line.className = "log-line";
+        line.textContent = text;
+        logEl.prepend(line);
+      }
+
+      function setStatus(text, color = "var(--amber)") {
+        statusText.textContent = text;
+        statusDot.style.background = color;
+      }
+
+      function setBars(level = 0) {
+        const base = [18, 34, 58, 34, 18];
+        const gain = [42, 54, 32, 54, 42];
+        bars.forEach((bar, index) => {
+          const pulse = Math.sin(performance.now() / 150 + index) * 7 * level;
+          bar.style.height = `${base[index] + gain[index] * level + pulse}px`;
+          bar.style.opacity = `${0.58 + level * 0.42}`;
+        });
+      }
+
+      function makeAnalyser(stream) {
+        const context = new AudioContext();
+        const source = context.createMediaStreamSource(stream);
+        const analyser = context.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        return { context, analyser, data: new Uint8Array(analyser.frequencyBinCount) };
+      }
+
+      function levelFor(item) {
+        if (!item) return 0;
+        item.analyser.getByteFrequencyData(item.data);
+        const total = item.data.reduce((sum, value) => sum + value, 0);
+        return Math.min(1, total / item.data.length / 150);
+      }
+
+      function animate() {
+        setBars(Math.max(levelFor(avatarAnalyser), levelFor(micAnalyser) * 0.5));
+        animationId = requestAnimationFrame(animate);
+      }
+
+      async function fetchSession() {
+        const roomName = encodeURIComponent(roomInput.value.trim() || "{{ROOM_NAME}}");
+        const response = await fetch(`/api/session?room=${roomName}`, { cache: "no-store" });
+        if (!response.ok) {
+          const payload = await response.json().catch(async () => ({ error: { message: await response.text() } }));
+          throw new Error(payload?.error?.message || "Could not create LiveKit session");
+        }
+        return response.json();
+      }
+
+      function attachTrack(track, publication, participant) {
+        const kind = track?.mediaStreamTrack?.kind || track?.kind || publication?.kind;
+        addLog(`${participant.identity} subscribed ${kind}`);
+
+        if (kind === Track.Kind.Video || kind === "video") {
+          track.attach(avatarVideo);
+          avatarVideo.play().catch(() => {});
+          stage.classList.add("has-video");
+          setStatus("Avatar connected", "var(--green)");
+          emptyText.textContent = "Waiting for avatar video.";
+          return;
+        }
+
+        if (kind === Track.Kind.Audio || kind === "audio") {
+          track.attach(avatarAudio);
+          avatarAudio.play().catch(() => {});
+          avatarAnalyser = makeAnalyser(new MediaStream([track.mediaStreamTrack]));
+          setStatus("Audio connected", "var(--green)");
+        }
+      }
+
+      function attachExistingTracks(participant) {
+        const collections = [participant.trackPublications, participant.tracks, participant.videoTracks, participant.audioTracks];
+        let seen = 0;
+        collections.forEach((collection) => {
+          if (!collection?.forEach) return;
+          collection.forEach((publication) => {
+            seen += 1;
+            const track = publication?.track || publication;
+            if (track?.attach) attachTrack(track, publication, participant);
+          });
+        });
+        if (!seen) addLog(`${participant.identity} has no tracks yet`);
+      }
+
+      async function connect() {
+        connectBtn.disabled = true;
+        roomInput.disabled = true;
+        setStatus("Creating session");
+
+        const session = await fetchSession();
+        roomText.textContent = `Room: ${session.roomName}`;
+
+        room = new Room({ adaptiveStream: true, dynacast: true, autoSubscribe: true });
+        room.on(RoomEvent.ParticipantConnected, (participant) => {
+          addLog(`${participant.identity} joined (${participant.kind || "participant"})`);
+          attachExistingTracks(participant);
+        });
+        room.on(RoomEvent.TrackPublished, (publication, participant) => {
+          addLog(`${participant.identity} published ${publication.kind || "track"}`);
+        });
+        room.on(RoomEvent.TrackSubscribed, attachTrack);
+        room.on(RoomEvent.TrackSubscriptionFailed, (trackSid, participant, reason) => {
+          addLog(`${participant.identity} subscription failed: ${reason || trackSid}`);
+          setStatus("Track subscription failed", "var(--red)");
+        });
+        room.on(RoomEvent.Disconnected, () => addLog("Disconnected from room"));
+        room.on(RoomEvent.AudioPlaybackStatusChanged, () => {
+          if (!room.canPlaybackAudio) setStatus("Click Start Call again to unlock audio", "var(--amber)");
+        });
+
+        setStatus("Joining room");
+        await room.connect(session.wsUrl, session.token);
+        await room.startAudio().catch(() => {});
+        await room.localParticipant.setMicrophoneEnabled(true);
+
+        const micPublication = room.localParticipant.getTrackPublication(Track.Source.Microphone);
+        const micTrack = micPublication?.track?.mediaStreamTrack;
+        if (micTrack) micAnalyser = makeAnalyser(new MediaStream([micTrack]));
+
+        addLog(`Remote participants: ${room.remoteParticipants.size}`);
+        room.remoteParticipants.forEach(attachExistingTracks);
+
+        connected = true;
+        muted = false;
+        connectBtn.textContent = "End Call";
+        connectBtn.classList.add("disconnect");
+        connectBtn.disabled = false;
+        micBtn.disabled = false;
+        setStatus("Connected. Speak now.", "var(--green)");
+        addLog(`Dispatched ${session.agentName}`);
+        animationId = requestAnimationFrame(animate);
+      }
+
+      async function disconnect() {
+        connectBtn.disabled = true;
+        micBtn.disabled = true;
+        setStatus("Ending call");
+
+        if (room) {
+          await room.disconnect();
+          room = undefined;
+        }
+        if (animationId) cancelAnimationFrame(animationId);
+
+        avatarVideo.srcObject = null;
+        avatarAudio.srcObject = null;
+        micAnalyser = undefined;
+        avatarAnalyser = undefined;
+        connected = false;
+        muted = false;
+        stage.classList.remove("has-video");
+        roomInput.disabled = false;
+        connectBtn.textContent = "Start Call";
+        connectBtn.classList.remove("disconnect");
+        connectBtn.disabled = false;
+        setBars(0);
+        setStatus("Ready");
+      }
+
+      async function toggleMic() {
+        if (!room) return;
+        muted = !muted;
+        await room.localParticipant.setMicrophoneEnabled(!muted);
+        micBtn.style.color = muted ? "var(--red)" : "";
+        setStatus(muted ? "Microphone muted" : "Connected. Speak now.", muted ? "var(--red)" : "var(--green)");
+      }
+
+      connectBtn.addEventListener("click", async () => {
+        try {
+          if (connected) await disconnect();
+          else await connect();
+        } catch (error) {
+          console.error(error);
+          addLog(error?.message || "Connection failed");
+          setStatus(error?.message || "Connection failed", "var(--red)");
+          roomInput.disabled = false;
+          connectBtn.disabled = false;
+        }
+      });
+
+      micBtn.addEventListener("click", toggleMic);
+      setBars(0);
+      addLog("UI ready");
+    </script>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "trunk": {
+    "name": "varsha",
+    "address": "varsha.pstn.twilio.com",
+    "numbers": ["+18164519050"],
+    "authUsername": "Guna varsha",
+    "authPassword": "Varsha@22155"
+  }
+}
